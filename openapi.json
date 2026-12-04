@@ -1846,6 +1846,164 @@
         "title": "Link",
         "type": "object"
       },
+      "LlmModels": {
+        "properties": {
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
+          }
+        },
+        "required": [
+          "models"
+        ],
+        "title": "LlmModels",
+        "type": "object"
+      },
+      "LlmModelsRequest": {
+        "properties": {
+          "api_key": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          },
+          "provider": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "title": "LlmModelsRequest",
+        "type": "object"
+      },
+      "LlmProvider": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "key_url": {
+            "title": "Key Url",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "key_url"
+        ],
+        "title": "LlmProvider",
+        "type": "object"
+      },
+      "LlmSettings": {
+        "description": "The user's own model: the provider, the model and whether a key is stored.",
+        "properties": {
+          "has_key": {
+            "title": "Has Key",
+            "type": "boolean"
+          },
+          "key_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Hint"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/LlmProvider"
+            },
+            "title": "Providers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "has_key",
+          "key_hint",
+          "providers"
+        ],
+        "title": "LlmSettings",
+        "type": "object"
+      },
+      "LlmUpdate": {
+        "properties": {
+          "api_key": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          },
+          "model": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Model",
+            "type": "string"
+          },
+          "provider": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "model"
+        ],
+        "title": "LlmUpdate",
+        "type": "object"
+      },
       "McpCheckStep": {
         "description": "One step of a check: ``ok``, ``failed`` with a reason, or ``skipped``.",
         "properties": {
@@ -3400,6 +3558,11 @@
             "title": "Runs",
             "type": "integer"
           },
+          "showcase": {
+            "default": false,
+            "title": "Showcase",
+            "type": "boolean"
+          },
           "updated": {
             "format": "date-time",
             "title": "Updated",
@@ -4839,6 +5002,36 @@
         "title": "SessionUsage",
         "type": "object"
       },
+      "SignUp": {
+        "description": "A new account: every new user is a member and brings their own model key.",
+        "properties": {
+          "email": {
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password"
+        ],
+        "title": "SignUp",
+        "type": "object"
+      },
       "SpecCheck": {
         "properties": {
           "project": {
@@ -5779,7 +5972,8 @@
           "role": {
             "enum": [
               "admin",
-              "member"
+              "member",
+              "guest"
             ],
             "title": "Role",
             "type": "string"
@@ -5948,7 +6142,7 @@
   },
   "info": {
     "title": "geomind-backend",
-    "version": "1.1.135"
+    "version": "1.1.136"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -8315,6 +8509,28 @@
         ]
       }
     },
+    "/api/v1/identity/authn/guest": {
+      "post": {
+        "description": "Sign in as the read-only guest: browse the showcase, change nothing.",
+        "operationId": "guest_api_v1_identity_authn_guest_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Guest",
+        "tags": [
+          "Authn"
+        ]
+      }
+    },
     "/api/v1/identity/authn/login": {
       "post": {
         "operationId": "login_api_v1_identity_authn_login_post",
@@ -8411,6 +8627,47 @@
         ]
       }
     },
+    "/api/v1/identity/authn/signup": {
+      "post": {
+        "operationId": "signup_api_v1_identity_authn_signup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignUp"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Signup",
+        "tags": [
+          "Authn"
+        ]
+      }
+    },
     "/api/v1/identity/me": {
       "get": {
         "operationId": "get_me_api_v1_identity_me_get",
@@ -8427,6 +8684,121 @@
           }
         },
         "summary": "Get Me",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/api/v1/identity/me/llm": {
+      "delete": {
+        "operationId": "delete_llm_api_v1_identity_me_llm_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Delete Llm",
+        "tags": [
+          "Me"
+        ]
+      },
+      "get": {
+        "description": "The user's own provider and model; every agent of their runs calls it.",
+        "operationId": "get_llm_api_v1_identity_me_llm_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LlmSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Llm",
+        "tags": [
+          "Me"
+        ]
+      },
+      "put": {
+        "operationId": "put_llm_api_v1_identity_me_llm_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LlmUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LlmSettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Llm",
+        "tags": [
+          "Me"
+        ]
+      }
+    },
+    "/api/v1/identity/me/llm/models": {
+      "post": {
+        "description": "List the models a key may call, which also proves the key; costs no tokens.",
+        "operationId": "llm_models_api_v1_identity_me_llm_models_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LlmModelsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LlmModels"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Llm Models",
         "tags": [
           "Me"
         ]
