@@ -26,3 +26,31 @@ async def change_password(
     repository: UserRepositoryDependency,
 ) -> None:
     await services.change_password(user, payload, repository)
+
+
+@router.get("/llm", response_model=schemas.LlmSettings)
+async def get_llm(user: CurrentUser) -> schemas.LlmSettings:
+    """The user's own provider and model; every agent of their runs calls it."""
+    return services.llm_settings(user)
+
+
+@router.put("/llm", response_model=schemas.LlmSettings)
+async def put_llm(
+    payload: schemas.LlmUpdate,
+    user: CurrentUser,
+    repository: UserRepositoryDependency,
+) -> schemas.LlmSettings:
+    return await services.set_llm(user, payload, repository)
+
+
+@router.delete("/llm", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_llm(user: CurrentUser, repository: UserRepositoryDependency) -> None:
+    await services.clear_llm(user, repository)
+
+
+@router.post("/llm/models", response_model=schemas.LlmModels)
+async def llm_models(
+    payload: schemas.LlmModelsRequest, user: CurrentUser
+) -> schemas.LlmModels:
+    """List the models a key may call, which also proves the key; costs no tokens."""
+    return await services.models(user, payload)

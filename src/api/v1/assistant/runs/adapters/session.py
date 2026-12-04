@@ -4,7 +4,7 @@ import json
 import os
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -37,6 +37,7 @@ from src.api.v1.assistant.runs.adapters.workspace import DatabaseWorkspace
 from src.core.clients.minio.blobs import BlobStore
 from src.core.clients.redis.repositories.job import SyncJobRepository
 from src.core.gemini import case as gemini_case
+from src.core.llm.providers import UserModel
 from src.core.settings import settings
 
 CASE_ARTIFACT = "case/"
@@ -54,6 +55,15 @@ class Resources:
 
 
 @dataclass(frozen=True)
+class UserModelKey:
+    """The model of the user who sent a run: provider, model id and their API key."""
+
+    provider: str
+    model: str
+    api_key: str = field(repr=False)
+
+
+@dataclass(frozen=True)
 class Environment:
     """What a run needs from the backend: its store, workspace, callbacks and flag."""
 
@@ -65,6 +75,7 @@ class Environment:
     project: str
     budget: dict[str, Any]
     auto_approve: bool = False
+    model: UserModelKey | None = None
 
 
 @dataclass(frozen=True)
@@ -96,6 +107,7 @@ def build_environment(
     run: Any,
     channel: str,
     budget: dict[str, Any],
+    model: UserModelKey | None = None,
 ) -> Environment:
     """Connect a run row to geomind: store, workspace, callbacks and budget.
 
@@ -129,6 +141,7 @@ def build_environment(
         project=str(run.project_id),
         budget=budget,
         auto_approve=auto_approve_on(resources.jobs.redis, str(run.chat_id)),
+        model=model,
     )
 
 
@@ -172,14 +185,19 @@ def check_models() -> None:
         raise AdapterFailedError(f"Settings missing: {'; '.join(missing)}")
 
 
-def build_llm(resumed: bool, message: str) -> Any:
+def build_llm(resumed: bool, message: str, model: UserModelKey | None = None) -> Any:
+    """Return the run's LLM: the model and key of the user who sent it.
+
+    GeoMind holds no key of its own for users: without the user's model the run is refused.
+    """
     if settings.ASSISTANT_LLM == "fake":
         return scripted_llm(resumed, message)
     check_models()
-    return gd.providers.OpenRouter(
-        api_key=settings.OPENROUTER_API_KEY,
-        base_url=settings.OPENROUTER_BASE_URL,
-    )
+    if model is None:
+        raise AdapterFailedError(
+            "No model key: add your provider, model and API key in your account"
+        )
+    return UserModel(model.provider, model.model, model.api_key)
 
 
 def build_budget(environment: Environment) -> list[Any]:
@@ -259,7 +277,7 @@ def keywords(
     environment: Environment, resumed: bool, message: str = ""
 ) -> dict[str, Any]:
     return {
-        "llm": build_llm(resumed, message),
+        "llm": build_llm(resumed, message, environment.model),
         "store": environment.store,
         "workspace": environment.workspace,
         **build_sandbox(),

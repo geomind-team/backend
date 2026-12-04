@@ -6,6 +6,20 @@ release stays on 1.1 and raises only the patch: 1.1.0, 1.1.1 and on (Sahand, 202
 release is tagged `v<version>` on `main`. Work goes to `dev` first and reaches `main` when its
 tests pass.
 
+## [1.1.136] - 2026-12-04
+
+- Showcase projects (`projects.showcase`, migration 0016): anyone may read them, the guest too;
+  only the owner and admins change them. The project list shows each user their own projects and
+  the showcase.
+- A read-only guest (`POST /identity/authn/guest`): a visitor browses the showcase without an
+  account; any change answers 403 `sign_in_required`.
+- Sign-up (`POST /identity/authn/signup`): a new account is a member.
+- Each user brings their own model: `GET/PUT/DELETE /identity/me/llm` and
+  `POST /identity/me/llm/models` (OpenRouter, OpenAI, Anthropic, Google, DeepSeek, Mistral, Groq,
+  xAI). The key is sealed and never sent back. Every agent of a user's run calls that model with
+  that key; GeoMind's own OpenRouter key is no longer used. Sending a message without a model
+  answers 409 `llm_key_missing`.
+
 ## [1.1.135] - 2026-11-05
 
 - QA-362: the Report page of a sizing result (study without an objective) no longer fails with 500.

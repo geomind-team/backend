@@ -81,3 +81,5 @@ class Project(BaseModel):
     budget: Budget
     memory: MemoryChoice | None
     mcp: list[UUID]
+    showcase: bool = False
+    """Anyone may read it; only its owner and admins change it."""

@@ -30,6 +30,21 @@ async def login(
     return await services.login_user(credentials, repository)
 
 
+@router.post("/guest", response_model=schemas.TokenResponse)
+async def guest(repository: UserRepositoryDependency) -> schemas.TokenResponse:
+    """Sign in as the read-only guest: browse the showcase, change nothing."""
+    return await services.guest_tokens(repository)
+
+
+@router.post(
+    "/signup", response_model=schemas.TokenResponse, status_code=status.HTTP_201_CREATED
+)
+async def signup(
+    payload: schemas.SignUp, repository: UserRepositoryDependency
+) -> schemas.TokenResponse:
+    return await services.sign_up(payload, repository)
+
+
 @router.post("/refresh", response_model=schemas.TokenPairResponse)
 async def refresh(
     payload: schemas.RefreshRequest,

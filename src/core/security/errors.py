@@ -1,6 +1,6 @@
 from starlette import status
 
-from src.core.errors import AppError, NotFoundError
+from src.core.errors import AppError, ForbiddenError, NotFoundError
 
 
 class TokenValidationError(AppError, ValueError):
@@ -21,3 +21,9 @@ class AuthenticationUnavailableError(AppError):
 
 class ProjectNotFoundError(NotFoundError):
     code = "project_not_found"
+
+
+class SignInRequiredError(ForbiddenError):
+    """The read-only guest asked to change something: it needs an account."""
+
+    code = "sign_in_required"

@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import BigInteger, Float, ForeignKey, String
+from sqlalchemy import BigInteger, Boolean, Float, ForeignKey, String, false
 from sqlalchemy.orm import Mapped, mapped_column, query_expression, relationship
 
 from src.core.clients.postgres.client import Base, Json, UtcDateTime, utc_now
@@ -25,6 +25,10 @@ class Project(Base):
     budget_max_cost: Mapped[float | None] = mapped_column(Float)
     memory: Mapped[str | None] = mapped_column(String(3))
     mcp: Mapped[list[str]] = mapped_column(Json, default=list)
+    showcase: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false()
+    )
+    """Anyone, also a visitor without an account, may read it; only its owner and admins change it."""
 
     owner: Mapped[User] = relationship(lazy="joined")
     plant_version: Mapped[int | None] = query_expression()

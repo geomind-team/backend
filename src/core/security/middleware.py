@@ -8,10 +8,13 @@ from src.core.clients.redis.repositories.revoked_access_token import (
 )
 from src.core.security.errors import (
     AuthenticationUnavailableError,
+    SignInRequiredError,
     UnauthorizedError,
 )
 from src.core.security.jwt import AccessTokenClaims, verify_access_token
+from src.core.clients.postgres.models.user import GUEST_ID
 from src.core.security.paths import is_public_path
+from src.core.security.viewing import guest_may, is_reading, reading
 
 
 async def verify_live_token(
@@ -37,6 +40,7 @@ async def verify_live_token(
 class SecurityMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         path = request.url.path
+        reading.set(is_reading(request.method, path))
         if (
             request.method == "OPTIONS"
             or not path.startswith("/api/v1/")
@@ -48,6 +52,11 @@ class SecurityMiddleware(BaseHTTPMiddleware):
         authorization = request.headers.get("Authorization", "")
         redis: Redis | None = getattr(request.app.state, "redis", None)
         access_token, claims = await verify_live_token(authorization, redis)
+
+        if claims.subject == GUEST_ID and not guest_may(
+            request.method, path, request.url.query
+        ):
+            raise SignInRequiredError("Sign in to do this")
 
         request.state.access_token = access_token
         request.state.access_token_claims = claims

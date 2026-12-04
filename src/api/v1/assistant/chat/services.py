@@ -29,6 +29,8 @@ from src.core.gemini.errors import CaseFileNotFoundError
 from src.core.geomind.suggest import suggestions_for
 from src.core.pagination.page import Page, PageRequest, build_page, encode_cursor
 from src.core.progress.project_state import project_state
+from src.core.secrets import unseal
+from src.core.settings import settings
 
 DEFAULT_TITLE = "New chat"
 START_TASK = "assistant.runs.start"
@@ -161,6 +163,18 @@ def title_of(content: str) -> str:
     return cut + "\u2026"
 
 
+
+class ModelKeyMissingError(ConflictError):
+    code = "llm_key_missing"
+
+
+def has_model(user: User) -> bool:
+    """Return whether the user gave a provider, a model and a key that can still be read."""
+    if not (user.llm_provider and user.llm_model and user.llm_secret):
+        return False
+    return unseal(user.llm_secret) is not None
+
+
 async def send_message(
     chat: Chat,
     payload: schemas.MessageCreate,
@@ -170,7 +184,15 @@ async def send_message(
     messages: MessageRepository,
     enqueue: Enqueue,
 ) -> schemas.MessageSent:
-    """Add the user's message and queue a run for it; one run at a time per chat."""
+    """Add the user's message and queue a run for it; one run at a time per chat.
+
+    GeoMind holds no model key for users: a user without their own provider, model and key
+    is asked to add them before anything is stored.
+    """
+    if settings.ASSISTANT_LLM != "fake" and not has_model(user):
+        raise ModelKeyMissingError(
+            "Add your provider, model and API key in your account to chat"
+        )
     await settle_chat(chat.id, runs.session)
     if await runs.has_active(chat.id):
         raise ConflictError("The chat has a run that is not finished")

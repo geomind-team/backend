@@ -15,6 +15,7 @@ from src.core.clients.postgres.repositories.user import (
 )
 from src.core.errors import ForbiddenError
 from src.core.security.errors import ProjectNotFoundError, UnauthorizedError
+from src.core.security.viewing import reading
 
 ProjectRepositoryDependency = Annotated[
     ProjectRepository,
@@ -58,15 +59,25 @@ async def require_project(
     user: User,
     repository: ProjectRepository,
 ) -> Project:
-    """Return a project its owner or an admin may use.
+    """Return a project its owner or an admin may use, or a showcase project to read.
 
-    Anyone else gets the same answer as for a missing project, so ids cannot be
-    probed.
+    Anyone may read a showcase project, the guest too; only its owner and admins
+    change it. Anyone else gets the same answer as for a missing project, so ids
+    cannot be probed.
     """
     project = await repository.get_by_id(project_id)
-    if project is None or (project.owner_id != user.id and user.role != "admin"):
+    if project is None:
         raise ProjectNotFoundError("Project not found")
-    return project
+    if project.owner_id == user.id or user.role == "admin":
+        return project
+    if project.showcase and reading.get():
+        return project
+    raise ProjectNotFoundError("Project not found")
+
+
+def may_change(project: Project, user: User) -> bool:
+    """Return whether ``user`` may change ``project``: its owner or an admin."""
+    return project.owner_id == user.id or user.role == "admin"
 
 
 async def project_from_path(

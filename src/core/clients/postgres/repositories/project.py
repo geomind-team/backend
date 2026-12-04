@@ -72,7 +72,10 @@ class ProjectRepository(BaseRepository):
     ) -> list[Project]:
         statement = self.select_projects()
         if owner_id is not None:
-            statement = statement.where(Project.owner_id == owner_id)
+            # everyone sees their own projects and the showcase (migration 0016)
+            statement = statement.where(
+                or_(Project.owner_id == owner_id, Project.showcase.is_(True))
+            )
         if search:
             statement = statement.where(Project.name.icontains(search, autoescape=True))
         statement = newest_first(statement, page)

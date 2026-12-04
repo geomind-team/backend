@@ -1,13 +1,13 @@
 from datetime import UTC, datetime, timedelta
 
 from src.api.v1.identity.authn import schemas
-from src.core.clients.postgres.models.user import User
+from src.core.clients.postgres.models.user import GUEST_ID, User
 from src.core.clients.postgres.repositories.user import UserRepository
 from src.core.clients.redis.models.revoked_access_token import RevokedAccessToken
 from src.core.clients.redis.repositories.revoked_access_token import (
     RevokedAccessTokenRepository,
 )
-from src.core.errors import ForbiddenError
+from src.core.errors import ConflictError, ForbiddenError
 from src.core.security.access import require_token_holder
 from src.core.security.emails import normalize_email
 from src.core.security.errors import TokenValidationError, UnauthorizedError
@@ -16,7 +16,11 @@ from src.core.security.jwt import (
     create_token_pair,
     decode_refresh_token,
 )
-from src.core.security.passwords import verify_dummy_password, verify_password
+from src.core.security.passwords import (
+    hash_password,
+    verify_dummy_password,
+    verify_password,
+)
 from src.core.settings import settings
 
 
@@ -39,8 +43,34 @@ async def login_user(
         verify_dummy_password(credentials.password)
     if user is None or not verify_password(credentials.password, user.password_hash):
         raise UnauthorizedError("Invalid email or password")
-    if not user.active:
+    if not user.active or user.id == GUEST_ID:
         raise ForbiddenError("User is inactive")
+    return token_response(user)
+
+
+async def guest_tokens(repository: UserRepository) -> schemas.TokenResponse:
+    """Return tokens of the read-only guest a visitor browses the showcase as."""
+    user = await repository.get_by_id(GUEST_ID)
+    if user is None or not user.active:
+        raise ForbiddenError("Browsing without an account is off")
+    return token_response(user)
+
+
+async def sign_up(
+    payload: schemas.SignUp, repository: UserRepository
+) -> schemas.TokenResponse:
+    """Create a member account and sign it in."""
+    email = normalize_email(payload.email)
+    if "@" not in email or await repository.get_by_email(email) is not None:
+        raise ConflictError(
+            "An account with this email exists, or the email is not valid"
+        )
+    user = await repository.create(
+        email=email,
+        password_hash=hash_password(payload.password),
+        name=payload.name.strip(),
+        role="member",
+    )
     return token_response(user)
 
 

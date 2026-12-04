@@ -10,5 +10,5 @@ class UserResponse(BaseModel):
     id: UUID
     email: str
     name: str
-    role: Literal["admin", "member"]
+    role: Literal["admin", "member", "guest"]
     active: bool

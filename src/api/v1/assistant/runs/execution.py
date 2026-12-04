@@ -28,11 +28,13 @@ from src.core.clients.postgres.repositories.message import MessageRepository
 from src.core.clients.postgres.repositories.project import ProjectRepository
 from src.core.clients.postgres.repositories.run import RunRepository
 from src.core.clients.postgres.repositories.run_event import RunEventRepository
+from src.core.clients.postgres.repositories.user import UserRepository
 from src.core.clients.redis.client import create_redis_client
 from src.core.clients.redis.repositories.chat_auto_approve import auto_approve_on
 from src.core.clients.redis.repositories.job import SyncJobRepository
 from src.core.logging.logger import get_logger
 from src.core.routes import RUNS_ROUTE
+from src.core.secrets import unseal
 from src.core.settings import settings
 from src.core.sse.events import StreamEvent
 from src.core.sse.publish import publish_event_async
@@ -99,10 +101,14 @@ async def interrupted_runs() -> list[UUID]:
             runs = await RunRepository(session).with_status("running")
         for run in runs:
             if run.started is not None and utc_now() - run.started < RESUME_WITHIN:
-                logger.warning("Run %s was running when the worker started; resuming it", run.id)
+                logger.warning(
+                    "Run %s was running when the worker started; resuming it", run.id
+                )
                 resume.append(run.id)
                 continue
-            logger.warning("Run %s was running when the worker started; ending it", run.id)
+            logger.warning(
+                "Run %s was running when the worker started; ending it", run.id
+            )
             await fail(resources, run, "interrupted", INTERRUPTED)
     return resume
 
@@ -123,7 +129,9 @@ async def waiting_auto_runs() -> list[UUID]:
                     continue
                 running = {"status": "running", "request": None}
                 if await runs.claim(run.id, "waiting", running):
-                    logger.warning("Run %s waits in an auto-approve chat; resuming it", run.id)
+                    logger.warning(
+                        "Run %s waits in an auto-approve chat; resuming it", run.id
+                    )
                     claimed.append(run.id)
     return claimed
 
@@ -178,6 +186,23 @@ async def read_budget(resources: adapters.Resources, run: Run) -> dict[str, Any]
     }
 
 
+async def read_model(
+    resources: adapters.Resources, run: Run
+) -> adapters.UserModelKey | None:
+    """Return the provider, model and key of the user who sent the run; ``None`` if unset.
+
+    GeoMind holds no model key of its own: a run calls the model of the user who sent it.
+    """
+    async with resources.factory() as session:
+        user = await UserRepository(session).get_by_id(run.author_id)
+    if user is None or not (user.llm_provider and user.llm_model and user.llm_secret):
+        return None
+    key = unseal(user.llm_secret)
+    if not key:
+        return None
+    return adapters.UserModelKey(user.llm_provider, user.llm_model, key)
+
+
 async def carry_out(
     resources: adapters.Resources,
     run: Run,
@@ -191,8 +216,9 @@ async def carry_out(
     logs geomind's words (QA-081: it showed as an internal error, with nothing in the worker log).
     """
     budget = await read_budget(resources, run)
+    model = await read_model(resources, run)
     environment = adapters.build_environment(
-        resources, run, run_channel(run.id), budget
+        resources, run, run_channel(run.id), budget, model
     )
     try:
         outcome = await action(environment)
@@ -233,12 +259,16 @@ async def wait_again(resources: adapters.Resources, run: Run, expected: str) -> 
         if current is None or current.status in TERMINAL_STATUSES:
             return
         if found is None:
-            logger.warning("Run %s waits on %s, which has no stored request", run.id, expected)
+            logger.warning(
+                "Run %s waits on %s, which has no stored request", run.id, expected
+            )
             await runs.update(current, {"status": "waiting"})
             return
         row, event = found
         await runs.update(current, {"status": "waiting", "request": event.data()})
-    logger.warning("Run %s answered a stale request; waiting again on %s", run.id, expected)
+    logger.warning(
+        "Run %s answered a stale request; waiting again on %s", run.id, expected
+    )
     stream = StreamEvent(row.type, event.data(), row.sequence)
     await publish_event_async(resources.redis, run_channel(run.id), stream)
 

@@ -92,6 +92,7 @@ def describe_project(
         ),
         memory=project.memory,
         mcp=project.mcp or [],
+        showcase=project.showcase,
     )
 
 
