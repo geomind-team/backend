@@ -6,6 +6,11 @@ release stays on 1.1 and raises only the patch: 1.1.0, 1.1.1 and on (Sahand, 202
 release is tagged `v<version>` on `main`. Work goes to `dev` first and reaches `main` when its
 tests pass.
 
+## [1.1.137] - 2026-12-05
+
+- The live stream of a showcase run opens for anyone who may read the project, the guest too
+  (it answered `run_not_found`).
+
 ## [1.1.136] - 2026-12-04
 
 - Showcase projects (`projects.showcase`, migration 0016): anyone may read them, the guest too;

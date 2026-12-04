@@ -16,6 +16,7 @@ from src.core.security.errors import (
     UnauthorizedError,
 )
 from src.core.security.middleware import verify_live_token
+from src.core.security.viewing import reading
 from src.core.socket.relay import (
     CLOSE_FAILED,
     CLOSE_NOT_FOUND,
@@ -38,6 +39,7 @@ async def require_run(
     _, claims = await verify_live_token(f"Bearer {token}", redis)
     user = await UserRepository(session).get_by_id(claims.subject)
     user = require_token_holder(user, claims.issued_at)
+    reading.set(True)  # a socket only reads, so a showcase run streams to anyone
     await run_from_path(
         run_id, user, RunRepository(session), ProjectRepository(session)
     )
