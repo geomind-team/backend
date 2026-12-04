@@ -33,14 +33,14 @@ def upgrade() -> None:
     op.execute(
         sa.text(
             "INSERT INTO users (id, email, name, role, password_hash, active, created_at) "
-            "VALUES (:id, 'guest@geomind.team', 'Guest', 'guest', :hash, true, now()) "
+            "VALUES (CAST(:id AS uuid), 'guest@geomind.team', 'Guest', 'guest', :hash, true, now()) "
             "ON CONFLICT (id) DO NOTHING"
         ).bindparams(id=GUEST_ID, hash=unusable)
     )
 
 
 def downgrade() -> None:
-    op.execute(sa.text("DELETE FROM users WHERE id = :id").bindparams(id=GUEST_ID))
+    op.execute(sa.text("DELETE FROM users WHERE id = CAST(:id AS uuid)").bindparams(id=GUEST_ID))
     op.drop_column("users", "llm_secret")
     op.drop_column("users", "llm_model")
     op.drop_column("users", "llm_provider")
