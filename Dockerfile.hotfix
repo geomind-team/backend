@@ -8,5 +8,5 @@ COPY gemini /tmp/src/gemini
 COPY geomind /tmp/src/geomind
 RUN pip wheel --no-cache-dir --no-deps -w /tmp/wheels /tmp/src/gemini /tmp/src/geomind \
     && pip install --no-cache-dir --no-deps --force-reinstall /tmp/wheels/*.whl \
-    && pip install --no-cache-dir /tmp/wheels/*.whl \
+    && pip install --no-cache-dir -c /app/backend/constraints.txt /tmp/wheels/*.whl \
     && rm -rf /tmp/src /tmp/wheels

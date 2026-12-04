@@ -21,13 +21,13 @@ GUEST_ID = "00000000-0000-4000-8000-000000000001"
 
 
 def upgrade() -> None:
-    op.add_column(
-        "projects",
-        sa.Column("showcase", sa.Boolean(), nullable=False, server_default=sa.false()),
+    # IF NOT EXISTS: a first deploy on 2026-12-04 added these columns before it was rolled back.
+    op.execute(
+        "ALTER TABLE projects ADD COLUMN IF NOT EXISTS showcase boolean NOT NULL DEFAULT false"
     )
-    op.add_column("users", sa.Column("llm_provider", sa.String(32), nullable=True))
-    op.add_column("users", sa.Column("llm_model", sa.String(255), nullable=True))
-    op.add_column("users", sa.Column("llm_secret", sa.Text(), nullable=True))
+    op.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS llm_provider varchar(32)")
+    op.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS llm_model varchar(255)")
+    op.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS llm_secret text")
     # The guest has a password nobody knows: it signs in only through /authn/guest.
     unusable = PasswordHash.recommended().hash(secrets.token_urlsafe(48))
     op.execute(
