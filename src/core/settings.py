@@ -53,12 +53,6 @@ class Settings(BaseSettings):
     MINIO_SECURE: bool = False
     MINIO_BUCKET_NAME: str = "geomind"
 
-    CHROMADB_URL: str = "http://chromadb:8000"
-
-    INFLUXDB_URL: str = "http://influxdb:8086"
-    INFLUXDB_TOKEN: str = "replace-with-influxdb-token"
-    INFLUXDB_ORG: str = "geomind"
-    INFLUXDB_BUCKET: str = "geomind"
 
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
     OPENROUTER_API_KEY: str = ""

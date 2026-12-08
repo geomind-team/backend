@@ -56,8 +56,8 @@ value missing. The assistant uses OpenRouter only when `OPENROUTER_API_KEY` is s
 checkout with `make sandbox-image`; stack-up builds it from `.tmp/snap` when missing) the stack
 uses `ASSISTANT_SANDBOX=docker`. In production the worker container gets the docker CLI and the
 host's socket (`compose.yml`, group `DOCKER_GID`) and runs `GEOMIND_SANDBOX_IMAGE` with the
-`GEOMIND_SANDBOX_*` limits; `GEOMIND_SEARCH_URL` points the agents' `web_search` at SearXNG
-(`../infrastructure/searxng`, internal only). Dev has no SearXNG, so the web tools are off there.
+`GEOMIND_SANDBOX_*` limits; `GEOMIND_SEARCH_URL` points the agents' `web_search` at a SearXNG
+instance. None is deployed, so it is empty and the web tools are off.
 
 ## Database and checks
 
@@ -90,7 +90,7 @@ To bump gemini: take the wheel's URL from its GitHub Release and its hash from
 new version changes, and commit. A new version also needs its sandbox image: `stack-up.sh` pulls
 and tags it when it is missing.
 
-PostgreSQL, Redis, MinIO, ChromaDB and InfluxDB come from `../infrastructure`, which
+PostgreSQL, Redis and MinIO come from `../infrastructure`, which
 also runs Traefik. Create the external `geomind` and `traefik` networks, start those
 services, configure `.env` with their passwords, then run. The tests never read `.env`; they
 read `.env.example`:
