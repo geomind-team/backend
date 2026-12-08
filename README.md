@@ -56,8 +56,7 @@ value missing. The assistant uses OpenRouter only when `OPENROUTER_API_KEY` is s
 checkout with `make sandbox-image`; stack-up builds it from `.tmp/snap` when missing) the stack
 uses `ASSISTANT_SANDBOX=docker`. In production the worker container gets the docker CLI and the
 host's socket (`compose.yml`, group `DOCKER_GID`) and runs `GEOMIND_SANDBOX_IMAGE` with the
-`GEOMIND_SANDBOX_*` limits; `GEOMIND_SEARCH_URL` points the agents' `web_search` at a SearXNG
-instance. None is deployed, so it is empty and the web tools are off.
+`GEOMIND_SANDBOX_*` limits.
 
 ## Database and checks
 

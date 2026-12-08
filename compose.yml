@@ -12,7 +12,7 @@ x-service: &service
 services:
   fastapi:
     <<: *service
-    container_name: geomind-fastapi
+    container_name: geomind-backend
     command: [sh, -ec, 'python -m alembic upgrade head; exec python -m src.main --fastapi']
     networks: [geomind, traefik]
     healthcheck:
