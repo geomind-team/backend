@@ -89,7 +89,7 @@ To bump gemini: take the wheel's URL from its GitHub Release and its hash from
 new version changes, and commit. A new version also needs its sandbox image: `stack-up.sh` pulls
 and tags it when it is missing.
 
-PostgreSQL, Redis and MinIO come from `../infrastructure`, which
+PostgreSQL, Redis and MinIO come from `../docker-compose`, which
 also runs Traefik. Create the external `geomind` and `traefik` networks, start those
 services, configure `.env` with their passwords, then run. The tests never read `.env`; they
 read `.env.example`:
