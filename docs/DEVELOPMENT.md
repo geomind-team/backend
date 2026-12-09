@@ -117,5 +117,5 @@ Write tests for behavior, security boundaries, and failure handling. Do not add 
 This folder's `compose.yml` and `.env` deploy the API and the worker behind Traefik. The
 tests read `.env.example`, never `.env`. `.env.example` and `.env.dev.example` name the same
 settings (a test checks it).
-The data services and Traefik come from `../docker-compose`. The backend image installs
+The data services and Traefik come from `../infrastructure`. The backend image installs
 gemini and geomind from the released wheels pinned in `requirements.txt`.
